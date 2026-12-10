@@ -2,6 +2,8 @@
 
 木屋求生 · 3D 网页版。F# 负责游戏状态与规则，Fable 5.2.0 编译为 JavaScript，Three.js 负责 3D 场景，Vite 负责开发与打包。
 
+在线试玩：https://wbing.github.io/wooden-house-survival/
+
 ## 环境要求
 
 - .NET SDK 10.0+
