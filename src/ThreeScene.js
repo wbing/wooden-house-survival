@@ -343,42 +343,92 @@ function createPlayer() {
   const group = new THREE.Group()
   const coat = makeMaterial(0x2f5d92)
   const coatDark = makeMaterial(0x244a75)
+  const coatLight = makeMaterial(0x4b79a9)
   const skin = makeMaterial(0xf0c9a0)
+  const skinShade = makeMaterial(0xd9a37c)
+  const blush = makeMaterial(0xe3a085)
+  const hair = makeMaterial(0x3b2617)
   const pants = makeMaterial(0x2b3a52)
-  const boot = makeMaterial(0x35281f)
+  const boot = makeMaterial(0x3b2b20)
+  const bootDark = makeMaterial(0x1d1712)
+  const lace = makeMaterial(0xdcc8a0)
+  const scarf = makeMaterial(0xb5483b)
+  const scarfDark = makeMaterial(0x8f372d)
+  const white = makeMaterial(0xf6f3ec)
+  const eye = makeMaterial(0x25252c)
   const handleMat = makeMaterial(0x6b4a32)
   const metalMat = makeMaterial(0xaab4bd, { metalness: 0.65, roughness: 0.35 })
 
-  const torso = mesh(new THREE.CapsuleGeometry(0.32, 0.58, 4, 10), coat)
-  torso.position.y = 1.25
-  group.add(torso)
-  const belt = mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.12, 10), coatDark)
-  belt.position.y = 0.92
-  group.add(belt)
+  // 外套：躯干、下摆、腰带、翻领、围巾、纽扣与口袋
+  group.add(mesh(new THREE.CapsuleGeometry(0.32, 0.58, 4, 12), coat, 0, 1.25, 0))
+  group.add(mesh(new THREE.CylinderGeometry(0.31, 0.43, 0.32, 12), coatDark, 0, 0.82, 0))
+  group.add(mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.11, 12), bootDark, 0, 0.95, 0))
+  group.add(mesh(new THREE.BoxGeometry(0.13, 0.1, 0.045), metalMat, 0, 0.95, 0.348))
+  for (const s of [-1, 1]) {
+    const lapel = mesh(new THREE.BoxGeometry(0.13, 0.32, 0.05), coatLight, s * 0.14, 1.58, 0.30)
+    lapel.rotation.z = s * 0.26
+    group.add(lapel)
+  }
+  group.add(mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.16, 12), scarf, 0, 1.66, 0))
+  const scarfTail = mesh(new THREE.BoxGeometry(0.14, 0.32, 0.06), scarfDark, 0.17, 1.47, 0.30)
+  scarfTail.rotation.z = -0.16
+  group.add(scarfTail)
+  for (let i = 0; i < 4; i++) {
+    group.add(mesh(new THREE.SphereGeometry(0.032, 8, 6), metalMat, 0, 1.42 - i * 0.15, 0.33))
+  }
+  for (const s of [-1, 1]) {
+    group.add(mesh(new THREE.BoxGeometry(0.15, 0.15, 0.04), coatDark, s * 0.19, 1.09, 0.29))
+  }
 
-  const head = mesh(new THREE.SphereGeometry(0.3, 16, 12), skin)
-  head.position.y = 1.92
-  group.add(head)
-  const hood = mesh(new THREE.ConeGeometry(0.4, 0.5, 10), coatDark)
-  hood.position.y = 2.18
-  group.add(hood)
-  const nose = mesh(new THREE.ConeGeometry(0.06, 0.14, 6), skin)
+  // 面孔：肤色头颅、耳朵、眼白、瞳孔、眉毛、脸颊、鼻子与嘴
+  group.add(mesh(new THREE.SphereGeometry(0.3, 20, 16), skin, 0, 1.92, 0))
+  for (const s of [-1, 1]) {
+    const ear = mesh(new THREE.SphereGeometry(0.075, 10, 8), skin, s * 0.29, 1.9, 0)
+    ear.scale.set(0.7, 1.1, 0.8)
+    group.add(ear)
+    const eyeWhite = mesh(new THREE.SphereGeometry(0.056, 10, 8), white, s * 0.115, 1.965, 0.305)
+    eyeWhite.scale.set(1.05, 0.9, 0.55)
+    group.add(eyeWhite)
+    group.add(mesh(new THREE.SphereGeometry(0.027, 10, 8), eye, s * 0.115, 1.965, 0.338))
+    const brow = mesh(new THREE.BoxGeometry(0.13, 0.022, 0.03), hair, s * 0.115, 2.035, 0.285)
+    brow.rotation.z = s * 0.12
+    group.add(brow)
+    const cheek = mesh(new THREE.SphereGeometry(0.04, 8, 6), blush, s * 0.2, 1.865, 0.295)
+    cheek.scale.set(1, 0.6, 0.35)
+    group.add(cheek)
+  }
+  const nose = mesh(new THREE.ConeGeometry(0.052, 0.13, 8), skinShade, 0, 1.885, 0.32)
   nose.rotation.x = Math.PI / 2
-  nose.position.set(0, 1.9, 0.3)
   group.add(nose)
+  group.add(mesh(new THREE.BoxGeometry(0.1, 0.016, 0.02), skinShade, 0, 1.795, 0.28))
+
+  // 头发：头顶发盖、后发、额前刘海与两侧鬓角；兜帽垂在脑后露出面容
+  group.add(mesh(new THREE.SphereGeometry(0.312, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.44), hair, 0, 1.93, 0))
+  const backHair = mesh(new THREE.SphereGeometry(0.24, 14, 10), hair, 0, 1.76, -0.16)
+  backHair.scale.set(1.2, 1.25, 0.75)
+  group.add(backHair)
+  for (const [x, y, z, r] of [[-0.15, 2.055, 0.235, 0.095], [0, 2.07, 0.245, 0.1], [0.15, 2.055, 0.235, 0.095]]) {
+    const bang = mesh(new THREE.SphereGeometry(r, 10, 8), hair, x, y, z)
+    bang.scale.set(1.15, 0.6, 0.7)
+    group.add(bang)
+  }
+  for (const s of [-1, 1]) {
+    const sideHair = mesh(new THREE.SphereGeometry(0.085, 10, 8), hair, s * 0.255, 1.87, 0.13)
+    sideHair.scale.set(0.6, 1.3, 0.9)
+    group.add(sideHair)
+  }
+  const hood = mesh(new THREE.SphereGeometry(0.26, 14, 10), coatDark, 0, 1.72, -0.29)
+  hood.scale.set(1.3, 1.25, 0.8)
+  group.add(hood)
 
   const makeArm = (side) => {
     const pivot = new THREE.Group()
     pivot.position.set(side * 0.42, 1.55, 0)
-    const upper = mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.5, 8), coat)
-    upper.position.y = -0.25
-    pivot.add(upper)
-    const lower = mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.42, 8), coatDark)
-    lower.position.y = -0.68
-    pivot.add(lower)
-    const hand = mesh(new THREE.SphereGeometry(0.11, 8, 6), skin)
-    hand.position.y = -0.92
-    pivot.add(hand)
+    pivot.add(mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.5, 10), coat, 0, -0.25, 0))
+    pivot.add(mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.09, 10), coatLight, 0, -0.48, 0))
+    pivot.add(mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.42, 10), coatDark, 0, -0.68, 0))
+    pivot.add(mesh(new THREE.CylinderGeometry(0.095, 0.09, 0.09, 10), coatLight, 0, -0.86, 0))
+    pivot.add(mesh(new THREE.SphereGeometry(0.1, 10, 8), skin, 0, -0.94, 0))
     group.add(pivot)
     return pivot
   }
@@ -388,27 +438,38 @@ function createPlayer() {
   const makeLeg = (side) => {
     const pivot = new THREE.Group()
     pivot.position.set(side * 0.18, 0.88, 0)
-    const thigh = mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.5, 8), pants)
-    thigh.position.y = -0.25
-    pivot.add(thigh)
-    const shin = mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.42, 8), pants)
-    shin.position.y = -0.65
-    pivot.add(shin)
-    const foot = mesh(new THREE.BoxGeometry(0.24, 0.14, 0.36), boot)
-    foot.position.set(0, -0.88, 0.08)
-    pivot.add(foot)
+    pivot.add(mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.5, 10), pants, 0, -0.25, 0))
+    pivot.add(mesh(new THREE.SphereGeometry(0.115, 10, 8), pants, 0, -0.5, 0))
+    pivot.add(mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.42, 10), pants, 0, -0.68, 0))
+    // 靴子：靴筒、靴面、鞋头、鞋底与三道鞋带
+    pivot.add(mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.24, 10), boot, 0, -0.76, 0))
+    pivot.add(mesh(new THREE.BoxGeometry(0.26, 0.13, 0.34), boot, 0, -0.855, 0.07))
+    const toe = mesh(new THREE.SphereGeometry(0.13, 12, 8), boot, 0, -0.835, 0.215)
+    toe.scale.set(1, 0.75, 1.1)
+    pivot.add(toe)
+    pivot.add(mesh(new THREE.BoxGeometry(0.28, 0.055, 0.42), bootDark, 0, -0.925, 0.07))
+    for (let i = 0; i < 3; i++) {
+      pivot.add(mesh(new THREE.BoxGeometry(0.15, 0.018, 0.03), lace, 0, -0.77 - i * 0.04, 0.16 + i * 0.012))
+    }
     group.add(pivot)
     return pivot
   }
   const leftLeg = makeLeg(-1)
   const rightLeg = makeLeg(1)
 
-  const pack = mesh(new THREE.BoxGeometry(0.56, 0.64, 0.3), makeMaterial(0x7a5234))
-  pack.position.set(0, 1.28, -0.38)
-  group.add(pack)
+  group.add(mesh(new THREE.BoxGeometry(0.56, 0.64, 0.3), makeMaterial(0x7a5234), 0, 1.28, -0.38))
+  group.add(mesh(new THREE.BoxGeometry(0.58, 0.18, 0.34), makeMaterial(0x5d3f29), 0, 1.56, -0.39))
+  const bedroll = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 10), makeMaterial(0x8c7355), 0, 0.96, -0.5)
+  bedroll.rotation.z = Math.PI / 2
+  group.add(bedroll)
+  for (const s of [-1, 1]) {
+    const strap = mesh(new THREE.BoxGeometry(0.06, 0.5, 0.04), makeMaterial(0x5d3f29), s * 0.2, 1.4, 0.29)
+    strap.rotation.z = s * 0.12
+    group.add(strap)
+  }
 
   const toolAnchor = new THREE.Group()
-  toolAnchor.position.set(0, -0.92, 0)
+  toolAnchor.position.set(0, -0.94, 0)
   toolAnchor.rotation.x = -Math.PI / 2
   rightArm.add(toolAnchor)
   const tools = {
@@ -634,6 +695,7 @@ export function createGameScene([canvas, callbacks]) {
   let elapsed = 0
   let moving = false
   let gatherState = null
+  let portraitMode = false
   const GATHER_SECONDS = { tree: 2.2, rock: 1.8, bush: 1.0, water: 1.0, deer: 2.6, rabbit: 2.4 }
 
   const onKeyDown = (e) => {
@@ -642,6 +704,7 @@ export function createGameScene([canvas, callbacks]) {
     }
     keys.add(e.code)
     if (e.code === 'KeyE') startGather()
+    if (e.code === 'KeyC' && !e.repeat) portraitMode = !portraitMode
   }
   const onKeyUp = (e) => keys.delete(e.code)
   window.addEventListener('keydown', onKeyDown)
@@ -773,6 +836,7 @@ export function createGameScene([canvas, callbacks]) {
       data.rightLeg.rotation.x = -Math.sin(elapsed * 7) * 0.4
       if (player.position.y <= 0) {
         player.position.y = 0
+        player.rotation.y = 0.55
         falling = false
         landed = true
         callbacks.onLand()
@@ -851,9 +915,22 @@ export function createGameScene([canvas, callbacks]) {
     }
     positions.needsUpdate = true
 
-    const desired = new THREE.Vector3(player.position.x + 7, player.position.y + 7.5, player.position.z + 10)
-    camera.position.lerp(desired, Math.min(1, dt * 3.2))
-    camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z)
+    let desired
+    if (portraitMode) {
+      // 人物特写：相机绕到角色正面、拉近，看清面孔、头发、衣服与鞋子
+      const a = player.rotation.y
+      desired = new THREE.Vector3(
+        player.position.x + Math.sin(a) * 2.3 + Math.cos(a) * 0.35,
+        player.position.y + 1.75,
+        player.position.z + Math.cos(a) * 2.3 - Math.sin(a) * 0.35
+      )
+      camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z)
+      camera.position.lerp(desired, Math.min(1, dt * 2.4))
+    } else {
+      desired = new THREE.Vector3(player.position.x + 5, player.position.y + 5.5, player.position.z + 7)
+      camera.position.lerp(desired, Math.min(1, dt * 3.2))
+      camera.lookAt(player.position.x, player.position.y + 1.35, player.position.z)
+    }
 
     renderer.render(scene, camera)
     requestAnimationFrame(animate)
@@ -907,6 +984,7 @@ export function createGameScene([canvas, callbacks]) {
         falling,
         landed,
         tool: player.userData.currentTool || '',
+        portrait: portraitMode,
         rightArmX: player.userData.rightArm.rotation.x,
         gathering: gatherState ? { progress: gatherState.progress, verb: gatherState.verb, label: gatherState.label } : null
       }
