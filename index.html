@@ -1,180 +1,229 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>木屋求生 · 3D 凛冬</title>
+  <title>魔方公式学习 · Cube Lab</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --panel: rgba(16, 26, 42, 0.9);
-      --panel-2: rgba(26, 39, 58, 0.92);
-      --line: rgba(150, 183, 220, 0.18);
-      --text: #eaf2fb;
-      --muted: #9db2c9;
-      --accent: #e9a44c;
-      --cold: #7cc4f2;
-      --danger: #e46a63;
-      --good: #7fc98d;
+      --bg: #0b1019;
+      --panel: #131c2a;
+      --panel-2: #1a2536;
+      --line: rgba(140, 175, 220, 0.16);
+      --text: #eaf1fb;
+      --muted: #93a6c0;
+      --accent: #ffb547;
+      --accent-2: #4ea8ff;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(1100px 550px at 12% -10%, #1e3a5e 0%, transparent 60%),
-        radial-gradient(900px 500px at 95% 0%, #263f59 0%, transparent 55%),
-        var(--bg);
-      color: var(--text);
+      margin: 0; background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      -webkit-font-smoothing: antialiased;
+      font-size: 14px; line-height: 1.6;
     }
-    #app { max-width: 1440px; margin: 0 auto; padding: 22px 20px 36px; }
-    .topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
-    .brand h1 { margin: 0; font-size: 28px; letter-spacing: 2px; }
-    .brand p { margin: 6px 0 0; font-size: 13px; color: var(--muted); letter-spacing: 1px; }
-    .clock { text-align: right; font-variant-numeric: tabular-nums; }
-    .clock .day { font-size: 22px; font-weight: 700; color: var(--accent); }
-    .clock .phase { margin-top: 4px; font-size: 13px; color: var(--muted); }
+    .app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; }
+    .stage { display: flex; flex-direction: column; min-width: 0; padding: 18px; gap: 12px; }
+    .side { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 18px; }
 
-    .layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 0.85fr) minmax(270px, 0.75fr); gap: 16px; }
-    @media (max-width: 1180px) { .layout { grid-template-columns: 1.3fr 1fr; } .log-panel { grid-column: 1 / -1; } }
-    @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } .log-panel { grid-column: auto; } }
+    .brand { display: flex; align-items: baseline; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 1px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .stage-box {
+      position: relative; flex: 1; min-height: 320px; border: 1px solid var(--line);
+      border-radius: 14px; overflow: hidden; background: #0d1420;
+    }
+    #cubeCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #cubeCanvas:active { cursor: grabbing; }
+    .stage-tip {
+      position: absolute; left: 14px; top: 12px; padding: 6px 11px; border-radius: 8px;
+      background: rgba(8, 16, 28, 0.66); border: 1px solid var(--line);
+      font-size: 11px; color: var(--muted); pointer-events: none;
+    }
+    .status {
+      padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--panel); font-size: 13px; color: var(--accent); min-height: 42px;
+    }
+    .key-pending {
+      font-size: 12px; color: var(--accent-2); min-height: 20px; padding-left: 2px;
+    }
+    .key-pending.on { color: var(--accent); font-weight: 600; }
+    .shortcut-grid { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+    .shortcut-row { display: flex; flex-direction: column; gap: 4px; }
+    .shortcut-grid .keys { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+    kbd {
+      display: inline-block; min-width: 22px; text-align: center; padding: 2px 6px;
+      border: 1px solid rgba(140,175,220,0.4); border-bottom-width: 2px; border-radius: 5px;
+      background: #23334a; color: var(--text); font: 600 11px/1.5 ui-monospace, Menlo, monospace;
+    }
+    .shortcut-grid span { color: var(--muted); font-size: 11px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button { font-family: inherit; cursor: pointer; }
+    .btn {
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+      padding: 8px 14px; border-radius: 9px; font-size: 13px; transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent-2); background: #22334a; }
+    .btn.primary { background: var(--accent); color: #20160a; border-color: var(--accent); font-weight: 600; }
+    .btn.primary:hover { background: #ffc46b; }
+    .speed-group { display: flex; gap: 4px; margin-left: auto; align-items: center; }
+    .speed-group span { font-size: 11px; color: var(--muted); margin-right: 4px; }
+    .btn.tiny { padding: 5px 10px; font-size: 11px; }
 
-    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.24); backdrop-filter: blur(8px); }
-    .panel-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); letter-spacing: 1px; }
-    .panel-title strong { color: var(--text); font-weight: 600; }
+    .section-label { font-size: 11px; letter-spacing: 2px; color: var(--muted); margin: 4px 0 10px; }
+    .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .level-tab {
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);
+      padding: 9px 10px; border-radius: 9px; font-size: 12px; text-align: left;
+    }
+    .level-tab.active { border-color: var(--accent); color: var(--accent); background: rgba(255,181,71,0.1); font-weight: 600; }
+    .level-desc { font-size: 12px; color: var(--muted); margin: 10px 0 0; min-height: 38px; }
 
-    .world { position: relative; height: 600px; border-radius: 12px; overflow: hidden; background: #9ec4e8; }
-    #game { width: 100%; height: 100%; display: block; }
-    .world-overlay { position: absolute; inset: 0; pointer-events: none; }
-    .prompt { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px; background: rgba(8,16,28,0.72); border: 1px solid rgba(150,183,220,0.25); font-size: 13px; color: var(--text); white-space: nowrap; opacity: 0; transition: opacity 0.2s ease; }
-    .prompt.show { opacity: 1; }
-    .gather-wrap { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); width: 240px; padding: 10px 12px; border-radius: 12px; background: rgba(8,16,28,0.82); border: 1px solid rgba(233,164,76,0.45); opacity: 0; transition: opacity 0.2s ease; }
-    .gather-wrap.show { opacity: 1; }
-    .gather-wrap .g-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text); }
-    .gather-wrap .g-head b { color: var(--accent); font-variant-numeric: tabular-nums; }
-    .gather-wrap .g-bar { height: 8px; margin-top: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
-    .gather-wrap .g-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #e9a44c, #f2d08a); transition: width 0.08s linear; }
-    .controls { position: absolute; left: 14px; top: 14px; padding: 8px 11px; border-radius: 10px; background: rgba(8,16,28,0.58); border: 1px solid var(--line); font-size: 11px; line-height: 1.7; color: rgba(255,255,255,0.86); }
-    .intro { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); text-align: center; padding: 18px 26px; border-radius: 14px; background: rgba(8,16,28,0.7); border: 1px solid rgba(233,164,76,0.45); transition: opacity 0.7s ease; }
-    .intro.hidden { opacity: 0; }
-    .intro b { display: block; font-size: 22px; color: var(--accent); letter-spacing: 2px; }
-    .intro span { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .formula-list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; margin-top: 4px; }
+    .formula-item {
+      display: flex; flex-direction: column; gap: 2px; text-align: left;
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+      padding: 8px 11px; border-radius: 9px;
+    }
+    .formula-item b { font-size: 13px; font-weight: 600; }
+    .formula-item span { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .formula-item:hover { border-color: var(--accent-2); }
+    .formula-item.active { border-color: var(--accent); background: rgba(255,181,71,0.09); }
 
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
-    .stat-row .label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-    .stat-row .label b { color: var(--text); font-variant-numeric: tabular-nums; }
-    .bar { height: 7px; margin-top: 5px; border-radius: 99px; background: rgba(255,255,255,0.09); overflow: hidden; }
-    .bar > i { display: block; height: 100%; border-radius: inherit; background: var(--good); transition: width 0.35s ease; }
-    .bar.cold > i { background: var(--cold); }
-    .bar.warn > i { background: var(--accent); }
-    .bar.bad > i { background: var(--danger); }
-    .resources { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-    .res { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 9px 10px; }
-    .res span { display: block; font-size: 11px; color: var(--muted); }
-    .res b { display: block; margin-top: 3px; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .detail { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); padding: 14px; margin-top: 4px; }
+    .detail h2 { margin: 0 0 4px; font-size: 16px; }
+    .detail p { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+    .token-count { font-size: 11px; color: var(--accent-2); margin-bottom: 8px; }
+    .tokens { display: flex; flex-wrap: wrap; gap: 7px; }
+    .token {
+      min-width: 38px; padding: 7px 9px; border-radius: 8px; font-size: 15px; font-weight: 700;
+      font-variant-numeric: tabular-nums; border: 1px solid rgba(140,175,220,0.28);
+      background: #23334a; color: var(--text);
+    }
+    .token:hover { border-color: var(--accent); color: var(--accent); }
+    .token.active { background: var(--accent); color: #20160a; border-color: var(--accent); }
 
-    .inventory { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .slot { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 8px 9px; }
-    .slot .ico { width: 26px; height: 26px; flex: 0 0 26px; display: flex; align-items: center; justify-content: center; border-radius: 7px; font-size: 12px; font-style: normal; font-weight: 700; color: #162534; }
-    .ico.wood { background: #b98556; }
-    .ico.food { background: #d8786e; }
-    .ico.water { background: #74b9dd; }
-    .ico.stone { background: #a3afbb; }
-    .ico.coal { background: #6a6f78; color: #eef4fa; }
-    .ico.trap { background: #c7a55a; }
-    .slot span { font-size: 11px; color: var(--muted); }
-    .slot b { margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; }
-    .equipped { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; font-size: 11px; color: var(--muted); }
-    .equipped b { color: var(--accent); font-size: 12px; }
+    .legend { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); padding: 14px; margin-top: 4px; }
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; font-size: 12px; }
+    .legend-grid div { display: flex; gap: 8px; align-items: baseline; }
+    .legend-grid b { min-width: 22px; color: var(--accent); font-size: 14px; }
+    .legend-grid span { color: var(--muted); font-size: 11px; }
+    .legend-note { font-size: 11px; color: var(--muted); margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; line-height: 1.7; }
+    .hr { height: 1px; background: var(--line); margin: 16px 0; }
 
-    .section-label { margin: 16px 0 8px; font-size: 12px; color: var(--muted); letter-spacing: 1px; }
-    .actions, .buildings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .act { text-align: left; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 10px; padding: 9px 10px; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
-    .act:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(233,164,76,0.6); }
-    .act:disabled { opacity: 0.38; cursor: not-allowed; }
-    .act .name { font-size: 12px; font-weight: 600; }
-    .act .meta { display: block; margin-top: 4px; font-size: 10px; color: var(--muted); }
-    .hint { margin-top: 12px; font-size: 11px; line-height: 1.7; color: var(--muted); }
-
-    .log { height: 410px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
-    .log-entry { border-left: 2px solid var(--line); padding: 5px 0 5px 10px; font-size: 12px; line-height: 1.6; color: var(--muted); }
-    .log-entry.good { border-color: var(--good); color: #cee8d4; }
-    .log-entry.bad { border-color: var(--danger); color: #f2c7c3; }
-    .log-entry.time { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-    .log::-webkit-scrollbar { width: 5px; }
-    .log::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
-
-    .overlay { position: fixed; inset: 0; background: rgba(5,10,18,0.8); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
-    .overlay.hidden { display: none; }
-    .dialog { width: min(440px, 100%); text-align: center; border: 1px solid var(--line); background: var(--panel); border-radius: 18px; padding: 30px 26px; }
-    .dialog h2 { margin: 0 0 10px; font-size: 26px; }
-    .dialog p { color: var(--muted); line-height: 1.8; font-size: 14px; }
-    .dialog button { margin-top: 14px; border: 1px solid rgba(233,164,76,0.6); background: rgba(233,164,76,0.14); color: var(--accent); padding: 10px 22px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; height: auto; }
+      .stage { height: 70vh; }
+      .side { border-left: none; border-top: 1px solid var(--line); }
+    }
   </style>
 </head>
 <body>
-  <div id="app">
-    <div class="topbar">
+  <div class="app">
+    <div class="stage">
       <div class="brand">
-        <h1>木屋求生 · 3D</h1>
-        <p>从天而降的第七夜 · 采集、狩猎、筑起堡垒</p>
+        <h1>魔方公式学习 · Cube Lab</h1>
+        <span>点公式里的字母，或直接敲键盘字母，看魔方真的转起来</span>
       </div>
-      <div class="clock">
-        <div class="day" id="day">第 1 天</div>
-        <div class="phase" id="phase">清晨 · 06:00</div>
+      <div class="stage-box">
+        <canvas id="cubeCanvas"></canvas>
+        <div class="stage-tip">拖拽旋转视角 · 白上 U / 黄下 D / 绿前 F / 红右 R · 敲键盘字母立即转动</div>
+      </div>
+      <div id="status" class="status"></div>
+      <div id="keyPending" class="key-pending"></div>
+      <div class="controls">
+        <button class="btn primary" data-action="play">播放整条公式</button>
+        <button class="btn" data-action="reset">复原</button>
+        <button class="btn" data-action="scramble">打乱</button>
+        <button class="btn" data-action="undo">撤销一步</button>
+        <div class="speed-group">
+          <span>速度</span>
+          <button class="btn tiny" data-action="speed" data-ms="420">慢</button>
+          <button class="btn tiny" data-action="speed" data-ms="260">中</button>
+          <button class="btn tiny" data-action="speed" data-ms="120">快</button>
+        </div>
       </div>
     </div>
 
-    <div class="layout">
-      <section class="panel">
-        <div class="panel-title"><strong>雪原现场</strong><span id="worldStatus">坠落中</span></div>
-        <div class="world">
-          <canvas id="game"></canvas>
-          <div class="world-overlay">
-            <div class="controls">WASD / 方向键 移动 · E 使用工具 · C 人物特写<br />斧头砍树 · 镐子采石 · 长矛狩猎</div>
-            <div id="prompt" class="prompt"></div>
-            <div id="gatherWrap" class="gather-wrap">
-              <div class="g-head"><span id="gatherName">正在采集</span><b id="gatherPct">0%</b></div>
-              <div class="g-bar"><i id="gatherFill"></i></div>
-            </div>
-            <div id="intro" class="intro">
-              <b>降临雪原</b>
-              <span>你从天而降，一座木屋正在雪中成形</span>
-            </div>
+    <div class="side">
+      <div class="section-label">01 · 选择难度</div>
+      <div class="levels">
+        <button id="levelTab0" class="level-tab" data-action="level" data-level="0">入门 · 基础手法</button>
+        <button id="levelTab1" class="level-tab" data-action="level" data-level="1">初级 · 层先法七步</button>
+        <button id="levelTab2" class="level-tab" data-action="level" data-level="2">中级 · F2L 与 OLL</button>
+        <button id="levelTab3" class="level-tab" data-action="level" data-level="3">高级 · PLL 与中层公式</button>
+      </div>
+      <p id="levelDesc" class="level-desc"></p>
+
+      <div class="hr"></div>
+      <div class="section-label">02 · 选择公式</div>
+      <div id="formulaList" class="formula-list"></div>
+
+      <div class="hr"></div>
+      <div class="section-label">03 · 逐个点击字母</div>
+      <div class="detail">
+        <h2 id="formulaName"></h2>
+        <p id="formulaNote"></p>
+        <div id="tokenCount" class="token-count"></div>
+        <div id="formulaTokens" class="tokens"></div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="section-label">04 · 公式字母速查（Singmaster 记号）</div>
+      <div class="legend">
+        <div class="legend-grid">
+          <div><b>U</b><span>上层 Up（白）</span></div>
+          <div><b>D</b><span>下层 Down（黄）</span></div>
+          <div><b>L</b><span>左层 Left（橙）</span></div>
+          <div><b>R</b><span>右层 Right（红）</span></div>
+          <div><b>F</b><span>前层 Front（绿）</span></div>
+          <div><b>B</b><span>后层 Back（蓝）</span></div>
+          <div><b>M</b><span>中间层，同 L 方向</span></div>
+          <div><b>E</b><span>赤道层，同 D 方向</span></div>
+          <div><b>S</b><span>侧中层，同 F 方向</span></div>
+          <div><b>x y z</b><span>整体转，同 R / U / F</span></div>
+        </div>
+        <div class="legend-note">
+          字母本身 = 正对该面看顺时针 90°；后加 <b>'</b> = 逆时针 90°；后加 <b>2</b> = 转 180°。<br />
+          小写 <b>r l u d f b</b> = 连同中间层一起转两层；大写 <b>M E S</b> 只转中间层。<br />
+          <b>( )</b> 把一段连贯手法分为一组，<b>( )2</b> 表示整组做两遍。
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="section-label">05 · 键盘快捷键</div>
+      <div class="legend">
+        <div class="shortcut-grid">
+          <div class="shortcut-row">
+            <div class="keys"><kbd>U</kbd><kbd>D</kbd><kbd>L</kbd><kbd>R</kbd><kbd>F</kbd><kbd>B</kbd><kbd>M</kbd><kbd>E</kbd><kbd>S</kbd><kbd>X</kbd><kbd>Y</kbd><kbd>Z</kbd></div>
+            <span>直接执行对应记号（X / Y / Z 对应整体旋转 x / y / z）</span>
+          </div>
+          <div class="shortcut-row">
+            <div class="keys"><kbd>Shift</kbd>+<kbd>字母</kbd></div>
+            <span>逆时针，等价于加 <b>'</b>，如 Shift+R → R'</span>
+          </div>
+          <div class="shortcut-row">
+            <div class="keys"><kbd>Option</kbd>/<kbd>Alt</kbd>+<kbd>字母</kbd></div>
+            <span>双层宽转，等价于小写，如 Alt+R → r（仅 U D L R F B 可用，可与 Shift 叠加）</span>
+          </div>
+          <div class="shortcut-row">
+            <div class="keys"><kbd>2</kbd> 或 <kbd>'</kbd></div>
+            <span>一次性前缀：先按它，再按字母即带该后缀；再按一次取消</span>
+          </div>
+          <div class="shortcut-row">
+            <div class="keys"><kbd>Space</kbd></div>
+            <span>播放整条公式</span>
+          </div>
+          <div class="shortcut-row">
+            <div class="keys"><kbd>Backspace</kbd><kbd>0</kbd><kbd>Esc</kbd></div>
+            <span>撤销一步 / 复原 / 清除待用前缀</span>
           </div>
         </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-title"><strong>生存状态</strong><span>木屋 Lv.1</span></div>
-        <div id="stats" class="stats"></div>
-        <div class="section-label">背包 · 物品栏</div>
-        <div id="inventory" class="inventory"></div>
-        <div class="equipped"><span>手持工具：<b id="heldTool">空手</b></span><span id="fireState">篝火未点燃</span></div>
-        <div class="section-label">日常行动</div>
-        <div id="actions" class="actions"></div>
-        <div class="section-label">建筑升级</div>
-        <div id="buildings" class="buildings"></div>
-        <div class="hint">在 3D 场景里靠近目标按 E：树木用斧头、冻石用镐子、动物用长矛，浆果与融雪徒手收集。夜晚记得生火。</div>
-      </section>
-
-      <section class="panel log-panel">
-        <div class="panel-title"><strong>求生日志</strong><span id="goal">目标：活过 7 夜</span></div>
-        <div id="log" class="log"></div>
-      </section>
+        <div class="legend-note">
+          点击公式中的字母按钮与敲键盘字母走同一执行入口，效果完全一致；按钮悬停提示里会标出对应键位。
+        </div>
+      </div>
     </div>
   </div>
-
-  <div id="overlay" class="overlay hidden">
-    <div class="dialog">
-      <h2 id="end-title">求生失败</h2>
-      <p id="end-text"></p>
-      <button data-action="restart">重新开始</button>
-    </div>
-  </div>
-
   <script type="module" src="/src/Program.fs.js"></script>
 </body>
 </html>
